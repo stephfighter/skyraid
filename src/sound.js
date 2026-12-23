@@ -4,7 +4,7 @@
   'use strict';
   let ctx, output, noise, score, timer;
   let muted = false, paused = false, stage = null;
-  let step = 0, next = 0, lastBlast = -1;
+  let step = 0, next = 0, lastBlast = -1, lastCombo = -1, comboTone = 0;
   const hz = key => 440 * 2 ** ((key - 69) / 12);
 
   function unlock(silent = false) {
@@ -159,6 +159,8 @@
     stage=null;
     sync();
     step=0;
+    comboTone=0;
+    lastCombo=-1;
     stage=Number.isInteger(index) && songs[index] ? index : null;
     sync();
   }
@@ -190,6 +192,42 @@
       case 'missile':
         sweep('sawtooth',185,840,.19,.055);
         burst(.19,.12,3200);
+        break;
+      case 'salvo':
+        // Distinct ignition pulses, spaced like the tubes in a rocket rack.
+        for(let i=0;i<3;i++) {
+          burst(.16,.16,4200,i*.063);
+          sweep('triangle',225+i*60,1090+i*80,.21,.115,i*.063);
+        }
+        break;
+      case 'rocket':
+        burst(.31,.24,3800);
+        sweep('square',134,58,.21,.082);
+        sweep('triangle',640,112,.38,.115,.045);
+        break;
+      case 'cluster':
+        sweep('triangle',103,315,.22,.21);
+        for(let i=0;i<5;i++) {
+          sweep('square',635+i*85,138,.095,.044,i*.051+.09);
+          burst(.09,.097,3800,i*.051+.09);
+        }
+        break;
+      case 'pierce':
+        sweep('triangle',422,1680,.09,.13);
+        sweep('sawtooth',1370,114,.39,.083,.045);
+        sweep('sine',728,119,.44,.17,.045);
+        break;
+      case 'napalm':
+        sweep('sawtooth',88,44,.39,.084);
+        burst(.59,.22,1700);
+        for(let i=0;i<5;i++) burst(.13,.135,4600-i*430,i*.109);
+        break;
+      case 'combo':
+        if (t-lastCombo < .095) break;
+        comboTone = t-lastCombo < 2.8 ? Math.min(comboTone+1,4) : 0;
+        lastCombo=t;
+        const key = [67,71,74,76,79][comboTone];
+        riff([key,key+7],.047,.082,.046);
         break;
       case 'explosion':
         if (t-lastBlast < .045) break;

@@ -20,11 +20,13 @@ const { chromium } = require('playwright');
         window.advance=()=>{now+=100; fn(now)};
       };
     });
-    const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('skyraid.campaign.v1')));
+    const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('skyraid.campaign.v1.1')));
     const click=action=>page.locator('[data-action="'+action+'"]').first().click();
     const mode=()=>page.locator('#game').getAttribute('data-mode');
     const key=k=>page.keyboard.press(k);
-    await page.goto(process.env.APP||'http://127.0.0.1:3000/');
+    const url=new URL(process.env.APP||'http://127.0.0.1:3000/');
+    url.searchParams.set('qa','1');
+    await page.goto(url.href);
     await click('volume');
     await key('ArrowDown');await key('Enter');
     assert.equal(await mode(),'hangar');
@@ -81,7 +83,40 @@ const { chromium } = require('playwright');
     await page.evaluate(()=>{for(let n=0;n<1500;n++) advance()});
     assert.equal(await page.locator('.popup h1').textContent(),'Mission échouée');
     assert.equal((await data()).cleared,1);
+    // Test a standard virtual controller through the browser's real menu,
+    // input, simulation and journaling paths, including a mid-flight unplug.
+    await click('missions');
+    await page.evaluate(()=>{
+      const pad={axes:[0,0],buttons:[],connected:true};
+      Object.defineProperty(navigator,'getGamepads',{value:()=>[null,pad]});
+      advance();
+      pad.buttons[0]={pressed:true};
+      advance();
+      pad.axes=[.42,-.8];
+      pad.buttons[2]={pressed:true};
+      pad.buttons[1]={pressed:true};
+      for(let i=0;i<12;i++) advance();
+      pad.connected=false;
+      advance();
+    });
+    assert.equal(await mode(),'pause');
+    await click('quit');
+    const json=await page.evaluate(()=>{
+      const rows=Flights.journal(localStorage).rows();
+      return Flights.encode(rows);
+    });
+    const {flights}=JSON.parse(json);
+    assert.equal(flights.length,5);
+    assert.ok(flights.every(r=>r.pilot==='qa' && r.mode==='campaign'));
+    const padFlight=flights.find(r=>r.devices.includes('pad'));
+    assert.equal(padFlight.result,'quit');
+    assert.equal(padFlight.pauses,1);
+    assert.equal(padFlight.bombs,1);
+    assert.equal(padFlight.specials,1);
+    assert.ok(padFlight.shots>0);
+    assert.ok(padFlight.inputs.some(([,x,y])=>x>0 && x<127 && y<0 && y>-127));
     assert.deepEqual(errors,[]);
-    console.log('OK: input, hangar, pause, bomb, first clear, replay, shop, save, unlock and defeat.');
+    if(process.env.SKYRAID_LOG) require('node:fs').writeFileSync(process.env.SKYRAID_LOG,json);
+    console.log('OK: campaign, hangar, pause, bomb, first clear, shop, save, unlock, defeat, virtual controller and QA log.');
   } finally {await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

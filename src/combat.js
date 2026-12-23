@@ -31,18 +31,43 @@
     { w: 8, h: 8, hp: 1, cr: 5 }
   ];
 
+  // Difficulty affects hostile fire, survivability and hulls, not wave timing
+  // or progression prices. The middle preset is the original campaign.
+  const difficulties = [
+    { bonusHP: 3, hull: .85, boss: .80, speed: .78, rate: .82, grace: 1.2 },
+    { bonusHP: 0, hull: 1,   boss: 1,   speed: 1,   rate: 1,   grace: 1 },
+    { bonusHP: 0, hull: 1.15,boss: 1.2, speed: 1.2, rate: 1.15,grace: .9 }
+  ];
+  const weapons = [
+    { name: 'salvo',   delay: 3.4 },
+    { name: 'rocket',  delay: 3.0 },
+    { name: 'cluster', delay: 4.2 },
+    { name: 'pierce',  delay: 4.8 },
+    { name: 'napalm',  delay: 4.0 }
+  ];
+
   class Combat {
-    constructor({ stage = 0, plane = 0, gun = 0, armor = 0, missile = 0, bomb = 0, sound } = {}) {
+    constructor({ stage = 0, plane = 0, gun = 0, armor = 0, missile = 0, bomb = 0, sound,
+      difficulty = 1, weapon = 0, event = () => {} } = {}) {
       this.stage = stage;
       this.plane = plane;
       this.gun = gun;
       this.missile = missile;
       this.sound = sound || (() => {});
+      this.event = event;
+      this.difficulty = difficulty;
+      this.rules = difficulties[difficulty];
+      this.weapon = weapon;
+      this.specialDelay = weapons[weapon].delay;
+      this.specialCooldown = 0;
+      this.combo = this.comboTime = this.maxCombo = 0;
+      this.multiplier = 1;
+      this.damageTaken = 0;
       this.x = 78;
       this.y = 145;
       this.bank = this.fireTime = this.missileTime = 0;
       this.speed = [158, 195, 130][plane];
-      this.hp = this.maxHp = [7, 6, 10][plane] + armor * 2;
+      this.hp = this.maxHp = [7, 6, 10][plane] + armor * 2 + this.rules.bonusHP;
       this.bombs = 2 + bomb;
       this.t = this.boost = this.invul = this.nova = this.shake = 0;
       this.progress = this.score = this.kills = this.credits = 0;
@@ -52,11 +77,16 @@
       this.boss = this.result = null;
       this.enemies = [];
       this.shots = [];
+      this.ordnance = [];
       this.bullets = [];
       this.beams = [];
       this.items = [];
       this.fx = [];
       this.bombHeld = false;
+    }
+
+    get damageLevel() {
+      return this.hp < this.maxHp * .3 ? 2 : this.hp < this.maxHp * .6 ? 1 : 0;
     }
 
     step(dt, input) {
@@ -78,6 +108,8 @@
         else if (this.end.result === 'win') this.x += 260 * dt;
         return;
       }
+      this.comboTime -= dt;
+      if (this.comboTime < 1e-8) this.resetCombo();
       this.movePlayer(dt, input);
       this.progress = min(1, this.t / this.duration);
       const route = routes[this.stage];
@@ -88,10 +120,11 @@
       if (!this.boss && this.progress === 1) {
         this.enemies.length = 0;
         this.bullets.length = 0;
-        const maxHp = [110, 132, 163, 194, 224, 261, 305, 366][this.stage];
+        const maxHp = round([110, 132, 163, 194, 224, 261, 305, 366][this.stage] * this.rules.boss);
         this.boss = { x: 550, y: 145, w: 45, h: 28, age: 0, phase: 0, hit: 0,
           hp: maxHp, maxHp, timer: 1.65, volley: 0 };
         this.sound('warning');
+        this.event('boss', {});
       }
       this.updateEnemies(dt);
       if (this.boss) this.updateBoss(dt);
@@ -137,13 +170,18 @@
           for (const s of [-1, 1]) fire(s * 8, s * 14, .45, 2);
         }
         this.sound('shot');
+        this.event('shot', {});
       }
       if (input.fire && this.missile && !this.missileTime) {
         this.missileTime = .99 - this.missile * .15;
         this.shots.push({ x: this.x + 7, y: this.y + 6, dx: 206, dy: 45,
           damage: 1.3 + .55 * this.missile, missile: true });
         this.sound('missile');
+        this.event('missile', {});
       }
+      this.specialCooldown = max(0, this.specialCooldown - dt);
+      if (this.specialCooldown < 1e-8) this.specialCooldown = 0;
+      if (input.special && !this.specialCooldown) this.launchSpecial();
       if (input.bomb && !this.bombHeld && this.bombs && !this.nova) {
         this.bombs--;
         this.invul = 1.65;
@@ -155,6 +193,7 @@
         for (const e of this.enemies) if (e.x < W + 8) this.destroy(e);
         if (this.boss && this.boss.age >= 1.3) this.harm(this.boss, 18 + this.stage);
         this.sound('bomb');
+        this.event('bomb', {});
       }
       this.bombHeld = !!input.bomb;
     }
@@ -162,8 +201,9 @@
     spawn(type, x, y, amp = 0, rate = 2, offset = 0) {
       const { w, h, hp, cr } = hulls[type];
       const speed = [95, 134, 64, 54, 75][type] * (1 + .037 * this.stage);
+      const maxHp = hp * (1 + this.stage * .095) * this.rules.hull;
       this.enemies.push({ type, x, y, w, h, cr, amp, rate, offset, speed,
-        hp: hp * (1 + this.stage * .095), base: y, age: 0, hit: 0,
+        hp: maxHp, maxHp, base: y, age: 0, hit: 0,
         timer: .6 + offset * .09 + (x - 480) / speed });
     }
 
@@ -223,20 +263,22 @@
         e.hit = max(0, e.hit - dt);
         e.x -= e.speed * dt;
         e.y = clamp(e.base + sin(e.age * e.rate + e.offset) * e.amp, 39, 253);
-        e.timer -= dt;
+        e.timer -= dt * this.rules.rate;
         if (e.timer > 0 || e.x < this.x + 46 || e.x > W - 8) continue;
         const speed = 80 + this.stage * 7;
         if (e.type === 4) continue;
         if (e.type === 0 && e.offset === 0 && this.stage >= 1) this.fan(e, 1, 0, speed);
-        if (e.type === 1) this.fan(e, this.stage >= 5 ? 3 : 1, .34, speed * 1.15);
-        if (e.type === 2) this.fan(e, this.stage < 3 ? 1 : 3, .32, speed);
-        if (e.type === 3) this.fan(e, 5, .31, speed * .85, PI + .3 * sin(e.age), 1);
+        const expert = this.difficulty === 2;
+        if (e.type === 1) this.fan(e, expert || this.stage >= 5 ? 3 : 1, .34, speed * 1.15);
+        if (e.type === 2) this.fan(e, expert || this.stage >= 3 ? 3 : 1, .32, speed);
+        if (e.type === 3) this.fan(e, expert ? 7 : 5, .31, speed * .85, PI + .3 * sin(e.age), 1);
         e.timer = [8, 3, 1.74, 2, 0][e.type] - this.stage * .06;
       }
     }
 
     // Bullet groups share one origin, angular spacing and signed angular velocity.
     fan(o, count, gap, speed, angle, style = 0, turn = 0) {
+      speed *= this.rules.speed;
       const x = o.x - (o.w || 0), y = o.y;
       if (angle === undefined) angle = atan2(this.y - y, this.x - x);
       for (let i = 0; i < count; i++) {
@@ -260,6 +302,7 @@
         b.volley = 0;
         this.shake = .16;
         this.sound('phase');
+        this.event('phase', {});
         this.burst(b.x - 24, b.y, 22);
       }
       const movement = [1, .9, 1.65, .95, 1.8, .75, 1.37, 1.1][this.stage];
@@ -268,7 +311,7 @@
         b.y += clamp(144 + sin(b.age * k) * 73 - b.y, -85 * dt, 85 * dt);
         b.x = 379 + 18 * cos(b.age * .97) - (this.stage === 4 ? 61 * max(0, sin(2 * b.age)) : 0);
       }
-      b.timer -= dt;
+      b.timer -= dt * this.rules.rate;
       if (b.timer > 0) return;
       const n = b.volley++, p = b.phase;
       const speed = 85 + this.stage * 5 + p * 13;
@@ -352,6 +395,109 @@
       }
     }
 
+    launchSpecial() {
+      const { name } = weapons[this.weapon];
+      this.specialCooldown = this.specialDelay;
+      const x = this.x + 14, y = this.y + 3;
+      const launch = (dx, dy) => this.ordnance.push({ kind: name, x, y, dx, dy, age: 0 });
+      switch (name) {
+        case 'salvo':
+          for (const dy of [-177, -66, 66, 177]) launch(177, dy);
+          break;
+        case 'rocket':
+          for (const dy of [42, 117, 207]) launch(290, dy);
+          break;
+        case 'cluster': launch(286, 0); break;
+        case 'pierce': launch(0, 0); break;
+        case 'napalm': launch(244, -26); break;
+      }
+      this.sound(name);
+      this.event('special', { weapon: this.weapon });
+    }
+
+    // Reserve targets within the salvo. Once every visible opponent has a
+    // missile in pursuit, spare rockets focus the closest remaining threat.
+    guide(s, targets, reserved) {
+      let target, best = Infinity;
+      for (const e of targets) {
+        if (e.hp <= 0 || e.x < s.x || e.x > W) continue;
+        const distance = hypot(e.x - s.x, e.y - s.y) + (reserved.has(e) ? W * 2 : 0);
+        if (distance < best) { best = distance; target = e; }
+      }
+      if (target) {
+        reserved.add(target);
+        const a = atan2(target.y - s.y, target.x - s.x);
+        s.dx = 305 * cos(a);
+        s.dy = 305 * sin(a);
+      } else {
+        s.dx = 305;
+        s.dy *= .8;
+      }
+    }
+
+    updateSpecials(dt, targets) {
+      // Processing a snapshot ensures that fragments start moving next tick.
+      const active = this.ordnance;
+      this.ordnance = [];
+      const reserved = new Set();
+      const visible = targets.filter(e => e.hp > 0 && e.x + e.w <= W);
+      const near = (s, w, h) => visible.filter(e => e.hp > 0 &&
+        abs(e.x - s.x) <= e.w + w && abs(e.y - s.y) <= e.h + h);
+      for (const s of active) {
+        s.age += dt;
+        if (s.kind === 'pierce' || s.kind === 'fire') {
+          const beam = s.kind === 'pierce';
+          if (beam) {
+            s.x = this.x + 15;
+            s.y = this.y;
+          } else s.x += dt * 48;
+          // Both sustained weapons pulse damage, independent of display FPS.
+          if (s.age >= (s.next || 0)) {
+            s.next = (s.next || 0) + (beam ? .1 : .2);
+            const hit = beam ? visible.filter(e => e.hp > 0 && e.x + e.w >= s.x &&
+              abs(e.y - s.y) <= e.h + 6) : near(s, 54, 25);
+            for (const e of hit) {
+              this.harm(e, beam ? 2.2 : 1.8);
+              if (beam) this.burst(max(s.x, e.x - e.w), s.y, 5);
+            }
+          }
+          if (s.age < (beam ? .66 : 2.1)) this.ordnance.push(s);
+          continue;
+        }
+
+        if (s.kind === 'salvo' && s.age >= .12) this.guide(s, targets, reserved);
+        if (s.kind === 'napalm') s.dy += 100 * dt;
+        s.x += s.dx * dt;
+        s.y += s.dy * dt;
+        if (s.kind === 'salvo') s.y = clamp(s.y, 30, H - 4);
+        const contact = near(s, 5, 3)[0];
+        const edge = s.y > H - 9 || s.x > W - 8;
+        if (s.kind === 'cluster' && (s.age >= .56 || edge || near(s, 70, 28).length)) {
+          this.burst(s.x, s.y, 12);
+          for (let i = -5; i <= 5; i++) {
+            const a = i * .20;
+            this.ordnance.push({ kind: 'shard', x: s.x, y: s.y, age: 0,
+              dx: 254 * cos(a), dy: 254 * sin(a) });
+          }
+          continue;
+        }
+        if (s.kind === 'rocket' && (contact || edge)) {
+          for (const e of near(s, 39, 39)) this.harm(e, 5.2);
+          this.burst(s.x, s.y, 22);
+          continue;
+        }
+        if (s.kind === 'napalm' && (contact || edge || s.age >= .86)) {
+          this.ordnance.push({ kind: 'fire', x: s.x, y: s.y, age: 0 });
+          this.burst(s.x, s.y, 14);
+          continue;
+        }
+        if (contact) {
+          this.harm(contact, s.kind === 'shard' ? 2.75 : 2.4);
+          this.burst(s.x, s.y, 7);
+        } else if (inside(s, 8) && s.age < 2.5) this.ordnance.push(s);
+      }
+    }
+
     updateShots(dt) {
       const targets = this.boss && this.boss.age >= 1.3
         ? [...this.enemies, this.boss] : this.enemies;
@@ -380,6 +526,7 @@
         }
         return inside(s, 12);
       });
+      if (this.ordnance.length) this.updateSpecials(dt, targets);
     }
 
     harm(e, damage) {
@@ -388,14 +535,30 @@
       if (!e.hp && e !== this.boss) this.destroy(e);
     }
 
+    resetCombo() {
+      this.comboTime = this.combo = 0;
+      this.multiplier = 1;
+    }
+
+    tallyKill(type, points) {
+      this.kills++;
+      this.combo++;
+      this.maxCombo = max(this.maxCombo, this.combo);
+      this.comboTime = 4;
+      const multiplier = min(5, 1 + Math.floor(this.combo / 4));
+      if (multiplier > this.multiplier) this.sound('combo');
+      this.multiplier = multiplier;
+      this.score += points * multiplier;
+      this.event('kill', { type });
+    }
+
     destroy(e) {
       e.hp = 0;
       this.burst(e.x, e.y, max(9, e.w));
-      this.kills++;
+      this.tallyKill(e.type, this.boss ? 0 : e.cr * 10);
       if (!this.nova) this.sound('explosion');
       // Reinforcements during the boss fight must not allow unlimited farming.
       if (this.boss) return;
-      this.score += e.cr * 10;
       this.credits += e.cr;
       if (this.kills % 6 === 4) {
         const kind = ['boost', 'repair', 'star', 'boost', 'repair'][Math.floor(this.kills / 6) % 5];
@@ -412,6 +575,7 @@
           if (item.kind === 'star') this.credits += 100;
           this.score += 250;
           this.sound('pickup');
+          this.event('pickup', { kind: item.kind });
           for (let i = 0; i < 10; i++) {
             const a = i * TAU / 10;
             this.spark(item.x, item.y, 85 * cos(a), 85 * sin(a), .3, '#c6ffff');
@@ -430,12 +594,15 @@
       });
     }
 
-    hit() {
+    hit(source = 'collision') {
       if (this.invul) return;
       this.hp--;
-      this.invul = 1.55 - this.stage * .06;
+      this.damageTaken++;
+      this.resetCombo();
+      this.invul = (1.55 - this.stage * .06) * this.rules.grace;
       this.shake = .16;
       this.sound('hit');
+      this.event('hit', { source, hp: this.hp });
       this.burst(this.x - 8, this.y, 10);
     }
 
@@ -444,7 +611,7 @@
         if (e.hp > 0 && abs(e.x - this.x) < e.w + 3 && abs(e.y - this.y) < e.h + 3) this.hit();
       }
       const b = this.boss;
-      if (b && abs(b.x - this.x) < b.w + 3 && abs(b.y - this.y) < b.h + 3) this.hit();
+      if (b && abs(b.x - this.x) < b.w + 3 && abs(b.y - this.y) < b.h + 3) this.hit('boss');
       this.bullets = this.bullets.filter(p => {
         p.age += dt;
         if (p.turn && p.age < 2.8) {
@@ -456,7 +623,7 @@
         p.x += p.dx * dt;
         p.y += p.dy * dt;
         if (hypot(p.x - this.x, p.y - this.y) < 6) {
-          this.hit();
+          this.hit('bullet');
           return false;
         }
         return inside(p, 8) && p.age < 8;
@@ -466,7 +633,7 @@
         l.time += dt;
         if (l.time >= 0) {
           if (warming) this.sound('laser');
-          if (this.x < l.x && abs(this.y - l.y) < 8) this.hit();
+          if (this.x < l.x && abs(this.y - l.y) < 8) this.hit('laser');
         }
         return l.time < l.life;
       });
@@ -474,15 +641,14 @@
 
     finish(result) {
       this.end = { result, delay: result === 'win' ? 1.6 : .88 };
-      this.bullets.length = this.beams.length = this.shots.length = 0;
+      this.bullets.length = this.beams.length = this.shots.length = this.ordnance.length = 0;
       this.shake = .45;
       this.sound('destroy');
       if (result === 'loss') {
         this.burst(this.x, this.y, 32);
         return;
       }
-      this.kills++;
-      this.score += 5000 + this.stage * 1000;
+      this.tallyKill('boss', 5000 + this.stage * 1000);
       this.credits += 280 + this.stage * 30;
       for (let i = 0; i < 8; i++) {
         const x = this.boss.x + 36 * sin(i * 5), y = this.boss.y + 21 * cos(i * 3);
@@ -581,8 +747,79 @@
     c.drawImage(scratch.canvas, round(e.x) - 80, round(e.y) - 56);
   }
 
+  function drawSpecial(c, s) {
+    const x = round(s.x), y = round(s.y);
+    const frame = reducedMotion?.matches ? 0 : Math.floor(s.age * 20);
+    if (s.kind === 'pierce') {
+      const length = max(0, W - x);
+      rect(c, '#35166b', x, y - 6, length, 13);
+      rect(c, '#874aff', x, y - 5, length, 11);
+      rect(c, '#24c5ff', x, y - 3, length, 7);
+      rect(c, '#e8ffff', x, y - 1, length, 3);
+      for (let i = 0; i < length; i += 4) {
+        const k = frame * 1.6 + i * .12;
+        const d = round(6 + 2 * cos(k) + sin(3 * k));
+        rect(c, '#63f9ff', x + i, y + d, 4, 1);
+        rect(c, '#63f9ff', x + i, y - d, 4, 1);
+      }
+      disc(c, '#0aa6ff', x, y, 9);
+      disc(c, '#c6ffff', x, y, 7);
+      rect(c, '#ffffff', x - 1, y - 12, 3, 25);
+      return;
+    }
+    if (s.kind === 'fire') {
+      // Stagger the flame fronts so the actual damage area stays visible.
+      c.save();
+      c.globalAlpha = clamp((2.1 - s.age) * 4, 0, .86);
+      for (let i = 0; i < 17; i++) {
+        const k = frame * .68 + i * 2.2;
+        const px = x + i * 6 - 48, py = y + 8 + round(5 * sin(i * 3 + k));
+        const size = round(12 + cos(k) * 2);
+        const height = round(15 + sin(2 * k) * 8);
+        disc(c, '#9d2243', px, py, size);
+        disc(c, '#ef341b', px, py - 1, size - 2);
+        rect(c, '#ff7624', px - 3, py - height, 7, height + 5);
+        rect(c, '#ffdf3c', px - 3, py - height + 6, 5, height);
+        rect(c, '#fff5a8', px - 1, py - 2, 3, 6);
+        rect(c, '#ffb52e', px - 5, py - height - 5, 2, 3);
+      }
+      c.restore();
+      return;
+    }
+    if (s.kind === 'cluster' || s.kind === 'napalm') {
+      const napalm = s.kind === 'napalm';
+      rect(c, '#171434', x - 10, y - 5, 16, 11);
+      rect(c, '#7896b8', x - 9, y - 4, 14, 9);
+      rect(c, '#d6f3ff', x - 8, y - 3, 14, 2);
+      rect(c, '#26304f', x - 7, y + 1, 13, 3);
+      rect(c, napalm ? '#ff8723' : '#40ffad', x - 2, y - 4, 4, 9);
+      rect(c, napalm ? '#fd4522' : '#1ed6c4', x + 5, y - 3, 4, 7);
+      rect(c, '#fff8ac', x - 15, y - 1, 6, 3);
+      return;
+    }
+    // Sample along the velocity vector instead of rotating a low-res bitmap.
+    const size = hypot(s.dx, s.dy);
+    const rocket = s.kind === 'rocket', shard = s.kind === 'shard';
+    const trail = rocket ? '#ff8b26' : shard ? '#38ed87' : '#248aff';
+    const length = shard ? 8 : rocket ? 27 : 20;
+    for (let i = length; i >= 0; i--) {
+      const px = x - i * s.dx / size, py = y - i * s.dy / size;
+      if (i > (shard ? 3 : 11)) {
+        if (i < length - 3 || (frame + i) % 2)
+          rect(c, trail, px, py - 1, 2, 3);
+        if (!shard && i < length - 3) rect(c, '#fff7ab', px, py, 1, 1);
+      } else {
+        const r = i < 2 || shard ? 2 : rocket ? 4 : 3;
+        rect(c, '#111837', px - 1, py - r, 3, 2 * r + 1);
+        rect(c, i < 4 ? trail : '#86a4cc', px, py - r + 1, 2, 2 * r - 1);
+        rect(c, '#ffffff', px, py - 1, 1, 1);
+      }
+    }
+  }
+
   function drawEntities(c, g) {
     const { Sprites } = window;
+    for (const s of g.ordnance) if (s.kind === 'fire') drawSpecial(c, s);
     for (const e of g.enemies) {
       if (e.x < W + e.w) paintUnit(c, e, Sprites.enemy, e.type, g.t);
     }
@@ -602,6 +839,7 @@
         rect(c, '#ffffff', s.x - 8, s.y, 12, 1);
       }
     }
+    for (const s of g.ordnance) if (s.kind !== 'fire') drawSpecial(c, s);
     for (const p of g.items) drawItem(c, p);
     if (g.hp > 0) {
       const x = round(g.x), y = round(g.y);
@@ -616,18 +854,7 @@
   }
 
   function drawEffects(c, g) {
-    for (const f of g.fx) {
-      if (f.age < 0) continue;
-      const x = round(f.x), y = round(f.y), p = f.age / f.life;
-      if (f.radius) {
-        const r = round(f.radius * sin(PI * Math.sqrt(p)));
-        if (f.radius > 8) disc(c, '#ffce6c', x, y, round(f.radius * (p + .5)), 1);
-        disc(c, p < .65 ? '#d92b25' : '#612342', x, y, r);
-        disc(c, '#ff7124', x, y, round(r * .83));
-        disc(c, '#ffec68', x + 1, y - 1, round(r * .63));
-        if (p < .65) disc(c, '#fffbdc', x, y, round(r * .52));
-      } else rect(c, f.color, x, y, p < .5 ? 3 : 2, p < .5 ? 2 : 1);
-    }
+    window.FlightEffects.draw(c, g);
     if (g.nova) {
       const r = round((.8 - g.nova) * 730);
       const x = round(g.bombX), y = round(g.bombY);

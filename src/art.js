@@ -1,6 +1,10 @@
 // The title lettering is rasterized on a small integer grid, including the bevels.
 window.Art = (() => {
   const paths = {
+    list:'M2 1h12v14H2zM4 3v2h8V3zM4 7v2h8V7zM4 11v2h5v-2z',
+    disk:'M1 1h12v1h1v1h1v12H1zM4 2v4h7V2zM4 9v5h8V9z',
+    special:'M8 0h6l-4 6h4L4 16l2-7H2z',
+    level:'M1 10h3v5H1zM6 6h3v9H6zM11 1h3v14h-3z',
     play:'M4 1h2v1h2v2h2v1h2v2h2v2h-2v2h-2v1H8v2H6v1H4z',
     plane:'M7 1h2v2h1v3h1v1h2v1h2v3l-5-1v2l2 1v2H4v-2l2-1v-2l-5 1V8h2V7h2V6h1V3h1z',
     cart:'M0 1h4v2h1v1h11v2h-1v2h-1v2H6v1h8v1H4V9H3V6H2V3H0zM5 13h2v2H5zM11 13h2v2h-2z',
@@ -73,5 +77,48 @@ window.Art = (() => {
       box(x,y,1,1,color);
     }
   }
-  return {icon, lettering};
+  function weapon(canvas, index) {
+    const c=canvas.getContext('2d');
+    const sky='#70ddff',ice='#f4fdff',edge='#050e33',steel='#476995',gold='#ffd94a',red='#ff5931';
+    const box=(x,y,w,h,color)=>{ c.fillStyle=color;c.fillRect(x,y,w,h); };
+    const dart=(x,y,n,accent)=>{
+      box(x-1,y-2,n,5,edge);
+      box(x+n-1,y-1,2,3,edge);
+      box(x-6,y,6,1,red);
+      box(x-4,y,4,1,gold);
+      box(x,y-1,n-1,3,steel);
+      box(x,y-1,n-2,1,ice);
+      box(x,y,n,1,sky);
+      box(x+1,y-3,2,7,accent);
+      box(x+n-4,y-1,3,3,accent);
+      box(x+n-4,y-1,2,1,ice);
+    };
+    if(index===0) {
+      dart(15,4,16,red);dart(24,11,16,red);dart(15,18,16,red);
+    } else if(index===1) {
+      c.translate(25,11);c.rotate(.35);
+      dart(-14,-4,18,gold);dart(-6,4,19,gold);
+    } else if(index===2) {
+      dart(9,11,17,'#c384fc');
+      for(let i=0;i<5;i++) {
+        const x=38-Math.abs(2-i)*4;
+        const y=2+i*4;
+        box(x-3,y-1,6,3,'#da57e4');box(x,y,4,1,ice);
+      }
+    } else if(index===3) {
+      box(6,7,14,9,edge);box(8,8,11,6,steel);box(8,8,11,2,ice);
+      box(13,7,2,8,sky);box(16,7,2,8,sky);
+      box(20,9,24,5,'#096cff');box(20,10,26,3,sky);box(20,11,27,1,ice);
+      box(21,6,1,11,ice);box(19,8,5,7,sky);box(20,9,3,5,ice);
+    } else {
+      for(let i=0;i<17;i++) {
+        const h=2+Math.floor((i%5+1)*i/6);
+        box(7+i,11-Math.floor(h/2),1,h,red);
+        if(i>7)box(7+i,10,1,3,gold);
+      }
+      dart(23,11,15,red);box(26,7,7,9,'#d12526');
+      box(26,8,7,3,red);box(28,7,2,9,gold);
+    }
+  }
+  return {icon, lettering, weapon};
 })();

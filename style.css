@@ -167,7 +167,7 @@ kbd .left {width:.8em;height:.8em}
 .lv i,#health i {display:block;width:.6em;height:.8em;background:#061330;transform:skewX(-11deg)}
 .lv i.yes,#health i.yes {background:#43fec9;box-shadow:inset 0 .1em #adffe6,inset 0 -.16em #119ba0}
 .item:disabled {border-color:#147d78}
-.manual {padding:1em;display:grid;grid-template-columns:1fr 1fr;gap:1em 1.6em;background:#07183ee6;border:var(--p) solid #4578b6}
+.manual {font-size:.96em;padding:1em;display:grid;grid-template-columns:1fr 1fr;gap:1em 1.6em;background:#07183ee6;border:var(--p) solid #4578b6}
 .manual h2 {color:var(--gold);margin-bottom:.55em}
 .manual p {line-height:1.2;color:#deedff}
 .manual p+p {margin-top:.35em}
@@ -199,7 +199,7 @@ kbd .left {width:.8em;height:.8em}
   .item .icon {height:1.1em;width:1.1em}
   .lv {position:absolute;right:.7em;bottom:.9em;font-size:.56em}
   .item strong {padding-bottom:.55em}
-  .manual {padding:.9em;gap:.8em;font-size:1.06em}
+  .manual {padding:.9em;gap:.8em;font-size:1em}
   .manual p+p {margin-top:.2em}
   .manual h2 {margin-bottom:.26em}
 }
@@ -293,4 +293,84 @@ kbd .left {width:.8em;height:.8em}
 }
 @media(max-width:440px) {
   #game:not([data-mode=home]) .wallet {font-size:.92em;gap:.2em;margin-right:.05em}
+}
+
+/* Version 1.1 • ready room, loadout and in-flight instruments */
+.journalLink {
+  position:absolute;right:2.7vw;bottom:3.25dvh;display:flex;align-items:center;
+  gap:.75em;font-size:.84em;text-shadow:.06em .08em var(--ink);
+}
+.journalLink button {height:2.1em;gap:.45em;padding:0 .9em .08em}
+.journalLink .icon {width:.74em}
+.journalLink span {font-size:.9em;color:#d4edff}
+.links.loadout {gap:.6em}
+.links.loadout button {font-size:.95em;min-width:0;padding:0 .85em .05em;gap:.48em}
+.loadout .aircraft {width:2.9em}
+.loadout .special,.loadout .level {color:var(--blue)}
+.loadout .lit .icon {color:inherit}
+[data-mode=missions] .board {width:min(84vw,137dvh)}
+[data-mode=arsenal] .board {width:min(71vw,123dvh);font-size:.95em}
+.weapon {grid-template-columns:4em 1fr auto;padding:.47em .84em .47em .45em}
+.weapon canvas {width:100%;background:#08183d}
+.weapon .icon {color:#81ffd1;width:.75em;height:.75em}
+.weapon[aria-pressed=true]:not(.lit) {border-color:#45beae}
+.armHint {font-size:.8em;color:var(--dim);margin-top:1.04em}
+.status {font-size:2.82cqw;gap:.64em}
+#health i {width:.42em}
+#distance {width:17%}
+#score {white-space:nowrap;letter-spacing:.04em}
+#boost {position:absolute;top:6.7cqw;left:2.5cqw;font-size:2cqw;text-shadow:.08em .08em var(--ink);background:#031338cc;padding:.08em .38em}
+#combo {font-size:.87em;color:var(--gold);white-space:nowrap;position:relative}
+#combo:after {content:"";position:absolute;bottom:-.17em;left:0;width:var(--time);height:.09em;background:currentColor}
+.reload {display:flex;align-items:center;gap:.2em;color:#74ffed;font-size:.88em;min-width:2.8em}
+.reload.charging {color:#abc6e8}
+.reload .special {width:.9em}
+.ordnance.secondary {right:calc(3.4vw + max(46px,5.25vw) + 1.3vw);opacity:.9;color:#82fff4;--rim:#69eee7;--mid:#105380;--low:#0a3b71}
+.ordnance.secondary.charging {opacity:.55;color:var(--dim);--rim:#6487b4}
+.ordnance.secondary:active {color:#ffdc2f}
+.flightLabel,.rate {position:absolute;bottom:3%;left:2.3%;font-size:.75em}
+.flightLabel {padding:.16em .5em;background:#071535d9;color:#def2ff;pointer-events:none;letter-spacing:.045em}
+.rate {left:auto;right:2%;padding:.46em .87em .54em;gap:.44em}
+.rate .icon {height:.74em;width:.74em}
+[data-mode=report] .popup {gap:.35em;padding:.95em 1.35em}
+[data-mode=report] .popup button {height:1.89em}
+@media (max-aspect-ratio:1/1) {
+  .journalLink {left:50%;right:auto;transform:translateX(-50%);bottom:max(1.7dvh,env(safe-area-inset-bottom));white-space:nowrap;font-size:min(5.2vw,3.55dvh)}
+  .journalLink button {height:2em}
+  .menu {bottom:10.8dvh;gap:1.12dvh;font-size:min(6.6vw,3.95dvh)}
+  [data-mode=missions] .board,[data-mode=arsenal] .board {width:100%}
+  [data-mode=arsenal] .board {font-size:min(5.8vw,3.6dvh)}
+  .weapon {grid-template-columns:2.8em 1fr auto;gap:.5em;padding:.7em .5em}
+  .weapon strong {font-size:.85em;padding:0}
+  .links.loadout {display:grid;grid-template-columns:1fr 1fr;gap:.38em}
+  .links.loadout button {padding:0 .2em .08em;gap:.32em;font-size:.95em}
+  [data-mode=hangar] .links.loadout button:last-child {grid-column:span 2}
+  .scene canvas {height:clamp(44px,7.8dvh,20vw)}
+  .status {font-size:3.86cqw;gap:.45em}
+  #health {gap:.052em}
+  #health i {width:.32em}
+  #boost {top:2%;left:2%;font-size:3.4cqw}
+  #distance {width:100%}
+  .reload {min-width:2.3em}
+  .swipe {font-size:min(4vw,.92em);left:8vw;max-width:35vw;text-align:center;bottom:17%}
+  .ordnance.secondary {right:calc(6% + max(46px,18.2vw) + 3vw)}
+  .ordnance.secondary:after {--rim:#69eee7;--high:#46b6d6;--mid:#105380;--low:#0a3b71;--dark:#021138}
+  .flightLabel {bottom:30%;left:6vw}
+  .rate {bottom:16%;font-size:1.05em;right:6vw}
+  #message {font-size:.85em;white-space:normal;text-align:center;width:max-content;max-width:93vw}
+}
+@media(max-aspect-ratio:1/1) and (min-aspect-ratio:4/5) {
+  .status {font-size:3.15cqw}
+  .swipe {bottom:10%;max-width:50vw}
+  .ordnance.secondary {right:calc(6% + 3em)}
+  .flightLabel {bottom:20%}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .journalLink {bottom:3.2dvh;right:3.2vw}
+  [data-mode=arsenal] .board {font-size:min(2.42vw,4.24dvh);width:min(82vw,144dvh)}
+  .weapon {padding:.31em .67em}
+  .links.loadout button {font-size:.94em}
+  [data-mode=report] .popup {padding:.55em 1em;gap:.19em}
+  [data-mode=report] .popup p + button {margin-top:.12em}
+  [data-mode=report] .popup button {height:1.84em}
 }

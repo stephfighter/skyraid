@@ -1,0 +1,188 @@
+/* Flight log. The five slots on each page share a fixed column layout. */
+:is([data-mode=log],[data-mode=lab],[data-mode=compare],[data-mode=archive],[data-mode=details]) .board {
+  font-size: min(2.2vw, 3.82dvh);
+  padding: .36em;
+  scroll-padding: .45em;
+}
+.ledgerHead, .archiveActions {
+  display:grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: .6em;
+  margin-bottom: .86em;
+}
+.ledgerHead button, .archiveActions button, .pageBtns button {
+  min-height:2.08em;
+  gap:.52em;
+  padding:.15em .42em .22em;
+}
+.ledgerHead .icon,.archiveActions .icon,.pageBtns .icon {width:.81em;height:.81em}
+.ledgerHead .plane {transform:rotate(45deg)}
+.logGrid {display:grid;gap:.48em}
+.flightRow {
+  display:grid;
+  grid-template-columns:4.7em 1.27fr 1fr .95fr 1em;
+  gap:.85em;
+  padding:.12em .85em .12em .12em;
+  align-items:center;
+  letter-spacing:.01em;
+}
+.flightRow .flightId {
+  text-align:center;
+  padding:.26em 0;
+  color:var(--blue);
+  background:#123771;
+  border-right:var(--p) solid #254d84;
+}
+.flightRow.lit .flightId {color:var(--gold);background:#205099}
+.flightRow .icon {color:var(--blue);height:.76em}
+.flightRow.lit .icon {color:var(--gold)}
+.flightRow span:nth-child(4) {text-align:right}
+.flightRow small,.measurements small,.labField small {
+  display:block;
+  color:var(--dim);
+  font-size:.78em;
+  margin-top:.14em;
+}
+.outcome {color:var(--gold)}
+.outcome.win {color:#72ffc1}
+.outcome.loss {color:#ff998b}
+.footnote {
+  margin-top:.95em;
+  font-size:.83em;
+  color:var(--dim);
+}
+.pageBtns {display:flex;align-items:center;gap:.64em;color:white;white-space:nowrap}
+.pageBtns button {width:2.2em}
+.emptyLog,.archive,.flightDetails,[data-mode=details] .events {
+  background:#081d47;
+  border:var(--p) solid #3c65a5;
+  box-shadow:0 .14em #03102b;
+}
+.emptyLog {padding:2.3em 1.2em;text-align:center}
+.emptyLog .icon {color:var(--blue);width:1.75em;height:1.75em;margin-bottom:.75em}
+.emptyLog h2,.archive h2,[data-mode=details] .events h2 {font-size:1.2em;color:var(--gold)}
+.emptyLog p,.archive p,.compareHelp {font-size:.92em;line-height:1.16;color:#c5e1ff;margin-top:.7em}
+[data-mode=archive] .board {width:min(65vw,105dvh)}
+.archive {padding:1.24em 1.45em}
+.archiveActions {grid-template-columns:repeat(2,1fr);margin:1em 0 0}
+.archive p.gold {color:var(--gold)}
+.archive :is([data-action=clear],[data-action=erase]):not(.lit) {color:#ffb6ac;--rim:#cc8192;--mid:#551f40;--low:#3d1c3e}
+
+/* Test bench. Keep both opposing aircraft in view as the preview crops. */
+.testImg {
+  position:relative;
+  border:var(--p) solid #6c99d8;
+  box-shadow:0 0 0 var(--p) #03102b;
+}
+.testImg canvas {width:100%;height:min(20vw,33dvh);object-fit:cover}
+.testImg h2 {
+  position:absolute;
+  bottom:.4em;left:.4em;
+  background:#041538e8;
+  color:var(--gold);
+  padding:.18em .54em;
+  font-size:1.15em;
+}
+.labSetup {display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.5em;margin-top:.8em}
+.labField[data-action=setWeapon] {min-width:8.3em}
+.labField {padding:.37em .55em .44em}
+.labField small {margin:0 0 .25em}
+.labField span {display:flex;align-items:center;justify-content:space-between;gap:.2em}
+.labField.lit span {color:var(--gold)}
+.labField .icon {width:.68em;height:.68em}
+.compareHelp {margin-top:1.1em;color:var(--dim);font-size:.83em}
+
+/* Keep replays reachable even for long flights. */
+[data-mode=details] .board {
+  display:grid;
+  grid-template-columns:1.4fr 1fr;
+  grid-template-rows:auto auto auto;
+  column-gap:.8em;
+}
+[data-mode=details] .lead {grid-column:1/-1}
+.flightDetails {padding:.9em}
+.flightDetails p {font-size:.89em;line-height:1.1}
+.flightDetails p+p {margin-top:.34em;color:var(--blue)}
+.flightDetails p:last-child {color:var(--dim);font-size:.8em}
+.measurements {display:grid;grid-template-columns:repeat(3,1fr);gap:.19em;margin:.78em 0}
+.measurements div {text-align:center;background:#123366;padding:.32em 0}
+.measurements b {font-weight:400;font-size:1.12em}
+.measurements div:nth-child(2) b {color:var(--gold)}
+.measurements small {font-size:.72em}
+[data-mode=details] .events {
+  grid-column:2;
+  grid-row:2/4;
+  font-size:.83em;
+  overflow:auto;
+  scrollbar-width:thin;
+  color:var(--dim);
+  padding:0 .68em .5em;
+  height:0;
+  min-height:100%;
+}
+[data-mode=details] .events h2 {
+  position:sticky;top:0;
+  padding:.62em .2em;
+  background:#081d47;
+  border-bottom:var(--p) solid #3c65a5;
+}
+[data-mode=details] .events div {
+  display:grid;
+  grid-template-columns:3.4em 1fr 2.5em;
+  align-items:center;
+  color:white;
+  padding:.53em .2em;
+  border-bottom:1px solid #264a7a;
+}
+[data-mode=details] .events time {color:var(--blue)}
+[data-mode=details] .events b {color:#8eecbe;font-weight:400;text-align:right}
+[data-mode=details] .links {margin-top:.7em}
+
+@media (max-aspect-ratio: 1/1) {
+  :is([data-mode=log],[data-mode=lab],[data-mode=compare],[data-mode=archive],[data-mode=details]) .board {
+    width:100%;
+    font-size: min(5.5vw,2.85dvh);
+    padding:.3em;
+  }
+  .ledgerHead {font-size:.88em;gap:.3em;grid-template-columns:1fr 1.1fr .95fr}
+  .ledgerHead button,.archiveActions button {min-height:2.55em;padding:.2em .3em;gap:.28em}
+  .ledgerHead .icon {display:none}
+  .flightRow {grid-template-columns:2.9em 1fr 1fr;gap:0 .5em;padding:.14em .36em .14em .14em}
+  .flightRow .flightId {align-self:stretch;display:grid;align-content:center;grid-row:span 2}
+  .flightRow small {font-size:.72em}
+  .flightRow span:nth-child(2) {grid-column:2 / -1;display:flex;align-items:center;justify-content:space-between;gap:.2em;padding:.15em 0 .2em;border-bottom:1px solid #315587}
+  .flightRow span:nth-child(2) small {margin:0}
+  .flightRow span:nth-child(n+3) {padding:.18em 0}
+  .flightRow .icon {display:none}
+  .footnote {font-size:.78em;margin-top:.58em}
+  .pageBtns {gap:.4em}
+  .pageBtns button {width:2.3em;height:2.3em}
+  .archive {padding:1em .75em}
+  .archiveActions {font-size:.86em;gap:.55em .35em}
+  .archiveActions .icon {display:none}
+  .testImg canvas {height:auto;max-height:24dvh}
+  .labSetup {grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}
+  .labField {grid-column:span 2;padding:.4em}
+  .labField[data-action=setWeapon] {min-width:0}
+  .labField:nth-child(n+4) {grid-column:span 3}
+  .compareHelp {font-size:.9em}
+  [data-mode=details] .board {display:block}
+  [data-mode=details] .lead {font-size:.9em}
+  .flightDetails {padding:.75em}
+  .measurements {margin:.6em 0}
+  .measurements div {padding:.25em 0}
+  [data-mode=details] .events {margin-top:.75em;min-height:0;height:auto;overflow:visible;font-size:.95em}
+}
+@media (max-height:480px) and (orientation:landscape) {
+  :is([data-mode=log],[data-mode=lab],[data-mode=compare],[data-mode=archive],[data-mode=details]) .board {font-size:min(2.42vw,4dvh)}
+  .ledgerHead {margin-bottom:.55em}
+  .logGrid {gap:.4em}
+  .flightRow .flightId {padding:.18em 0}
+  .footnote {margin-top:.48em}
+  .archive {padding:.84em 1em}
+  .testImg canvas {height:29dvh}
+  .testImg h2 {font-size:.92em}
+  .labField {padding:.26em .4em}
+  .compareHelp {margin-top:.85em}
+  .measurements div {padding:.26em 0}
+}

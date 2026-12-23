@@ -3,12 +3,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = file => fs.readFileSync(path.join(__dirname,file),'utf8');
 
-const css = read('style.css').replace(/url\("(assets\/[^"]+)"\)/g, (_,file) => {
+const css = (read('style.css')+'\n'+read('journal.css')).replace(/url\("(assets\/[^"]+)"\)/g, (_,file) => {
   const mime = file.endsWith('.ttf') ? 'font/ttf' : 'image/png';
   return 'url("data:'+mime+';base64,'+fs.readFileSync(path.join(__dirname,file)).toString('base64')+'")';
 });
 const html = read('index.html')
   .replace('<link rel="stylesheet" href="style.css">', () => '<style>\n'+css+'\n</style>')
+  .replace('<link rel="stylesheet" href="journal.css">','')
   .replace(/<script src="(src\/[^"]+)"><\/script>/g, (_,file) =>
     '<script>\n'+read(file).replace(/<\/script/gi,'<\\/script')+'\n</script>')
   .replace('</body>', () => '<!-- Jersey 10\n'+read('assets/OFL.txt')+'-->\n</body>');
