@@ -126,7 +126,7 @@ window.FlightDesk = ({show,panel,button,square,toast,home,startTest,play,save,mi
         ${!old?field('setWeapon','Arme',weapons[s.weapon][0])+field('setDifficulty','Difficulté',levels[s.difficulty]):''}
       </div>
       <div class="row links">${button('trial','Vol libre','play')}${button('compare','Comparer','list')}</div>
-      <p class="compareHelp">Comparer lance trois vols automatiques en difficulté normale avec la même trajectoire prévue. La V1.0 utilise le moteur d’origine. La V1.1 est testée sans spécial, puis avec ${weapons[s.weapon][0]}.</p>`),index);
+      <p class="compareHelp">Comparer lance trois vols automatiques en difficulté normale sur le même parcours. Le moteur d’origine est suivi de la V${F.version} sans spécial, puis avec ${weapons[s.weapon][0]}.</p>`),index);
     const c=document.querySelector('.testImg canvas').getContext('2d');
     Scenery.draw(c,s.stage,2);
     Sprites.player(c,s.plane,106,138,1);
@@ -138,7 +138,7 @@ window.FlightDesk = ({show,panel,button,square,toast,home,startTest,play,save,mi
     show('compare',panel('Comparaison',`
       <p class="lead">M${number(settings.stage+1)} · ${missions[settings.stage][0]} · ${planes[settings.plane][1]} · Normal</p>
       <div class="logGrid">${rows.map(summary).join('')}</div>
-      <p class="compareHelp">Compare la durée et les impacts. Le multiplicateur de la V1.1 change le calcul du score. Sélectionne un vol pour le revoir.</p>
+      <p class="compareHelp">Compare la durée et les impacts. Depuis la V1.1, le multiplicateur change le calcul du score. Sélectionne un vol pour le revoir.</p>
       <div class="links row">${button('labReturn','Banc d’essai','plane')}${button('log','Carnet','list')}</div>`));
   }
   function handle(cmd,i,mode,index) {

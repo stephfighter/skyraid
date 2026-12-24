@@ -294,6 +294,12 @@ kbd .left {width:.8em;height:.8em}
 @media(max-width:440px) {
   #game:not([data-mode=home]) .wallet {font-size:.92em;gap:.2em;margin-right:.05em}
 }
+@media(max-aspect-ratio:1/1) {
+  #tools:has(.wallet) {gap:.32em;font-size:min(4.9vw,1em)}
+  #game #tools .wallet {font-size:.88em;gap:.22em;margin-right:0}
+  .back {font-size:min(5.15vw,1em)}
+  .record {font-size:min(4.6vw,.88em)}
+}
 
 /* Version 1.1 • ready room, loadout and in-flight instruments */
 .journalLink {

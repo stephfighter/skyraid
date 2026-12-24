@@ -1,6 +1,7 @@
 // The title lettering is rasterized on a small integer grid, including the bevels.
 window.Art = (() => {
   const paths = {
+    mixer:'M2 1h2v7h2v4H4v3H2v-3H0V8h2zM7 1h2v2h2v4H9v8H7V7H5V3h2zM12 1h2v8h2v4h-2v2h-2v-2h-2V9h2z',
     list:'M2 1h12v14H2zM4 3v2h8V3zM4 7v2h8V7zM4 11v2h5v-2z',
     disk:'M1 1h12v1h1v1h1v12H1zM4 2v4h7V2zM4 9v5h8V9z',
     special:'M8 0h6l-4 6h4L4 16l2-7H2z',

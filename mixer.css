@@ -1,0 +1,120 @@
+/* Audio deck. All controls use the same dimensions as the campaign buttons. */
+.skyMixer {
+  font:var(--ui)/1 Jersey,monospace;
+  color:white;
+  width:min(19em,92vw);
+  max-width:none;
+  max-height:94dvh;
+  overflow:auto;
+  scrollbar-width:thin;
+  padding:.85em 1em;
+  background:linear-gradient(#123264,#0b2150 40%,#091d45);
+  border:var(--p) solid #6fa7e7;
+  box-shadow:0 0 0 var(--p) #03102b,0 .22em #03102b,inset 0 var(--p) #315795;
+}
+.skyMixer::backdrop {background:#020c27c9}
+.skyMixer[open] {display:grid;gap:.7em}
+.skyMixer header {display:flex;align-items:center;justify-content:space-between}
+.skyMixer h2 {
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  font-size:1.35em;
+  text-shadow:0 .08em #2961ae,.055em .13em #030f2c;
+}
+.skyMixer .mixMute .mute {color:#ff8269}
+.skyMixer .pixel {min-height:1.9em;gap:.45em}
+.skyMixer .pixel:hover,.skyMixer .pixel:focus {
+  --rim:#fff4ab;--high:#fff37c;--mid:#ffdb3a;--low:#ffc21f;--dark:#e78110;
+  color:var(--ink);text-shadow:0 .05em #ffec69;
+}
+.skyMixer .pixel:hover .icon,.skyMixer .pixel:focus .icon {color:inherit;filter:none}
+.skyMixer .pixel .icon {width:.77em;height:.77em}
+.skyMixer .square {width:1.9em}
+.mixLevel {
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  align-items:center;
+  gap:.17em .46em;
+}
+.mixLevel label {grid-column:1/3;grid-row:1;justify-self:start}
+.mixLevel output {grid-column:2/4;grid-row:1;justify-self:end;white-space:nowrap;color:var(--blue)}
+.mixLevel input {
+  --bar:linear-gradient(90deg,#4ef4dc var(--level),#19386d var(--level));
+  appearance:none;
+  cursor:pointer;
+  width:100%;
+  min-width:0;
+  font:inherit;
+  height:1.9em;
+  margin:0;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 calc(5% - var(--p)),var(--ink) calc(5% - var(--p)) 5%),
+    var(--bar);
+  background-size:100% .6em;
+  background-repeat:no-repeat;
+  background-position:center;
+}
+.mixLevel input::-webkit-slider-thumb {
+  appearance:none;
+  width:.5em;height:1.1em;background:#d9f9ff;
+  box-shadow:inset 0 -.16em #83caff,0 0 0 var(--p) var(--ink);
+}
+.mixLevel input::-moz-range-thumb {
+  border:none;border-radius:0;
+  width:.5em;height:1.1em;background:#d9f9ff;
+  box-shadow:inset 0 -.16em #83caff,0 0 0 var(--p) var(--ink);
+}
+.mixLevel input:focus {outline:0}
+.mixLevel:focus-within label,.mixLevel:focus-within output {color:var(--gold)}
+.mixLevel input:focus-visible {outline:var(--p) solid var(--gold);outline-offset:-.12em}
+.mixPlayer {
+  background:#06163a;
+  border:var(--p) solid #395e96;
+  padding:.45em;
+  display:grid;
+  gap:.36em;
+}
+.mixTrack {
+  display:flex;
+  align-items:center;
+  gap:.65em;
+  position:relative;
+  padding:.12em .2em .3em;
+}
+.mixTrack:focus-within,.mixTrack:hover {outline:var(--p) solid var(--gold)}
+.mixTrack span {min-width:0;flex:1}
+.mixTrack small {font-size:.77em;color:var(--blue);letter-spacing:.04em}
+.mixTrack strong {display:block;font-weight:400;color:var(--gold);overflow-wrap:anywhere}
+.mixTrack .icon {transform:rotate(-90deg);height:.78em;width:.78em}
+.mixTape {width:3.4em;flex:none}
+.mixTrack select {
+  position:absolute;inset:0;
+  opacity:0;
+  width:100%;height:100%;
+  cursor:pointer;
+  font:inherit;
+  background:var(--night);
+}
+.mixTransport {display:grid;grid-template-columns:1fr 2.8fr 1fr;gap:.25em}
+.mixPrev .next {transform:scaleX(-1)}
+.listening .mixPlay {color:#55ffdf}
+.mixClose {justify-self:center;width:8em}
+@media (prefers-reduced-motion:no-preference) {
+  .listening .mixReels {animation:spinReels .42s steps(2) infinite alternate}
+  @keyframes spinReels {to {fill:#5782b1}}
+}
+@media (max-aspect-ratio:1/1) {
+  .skyMixer {padding:.85em .75em}
+  .skyMixer[open] {gap:.96em}
+  .skyMixer .pixel {min-height:2.1em}
+  .skyMixer .square {width:2.1em}
+  .mixTape {width:2.9em}
+}
+@media (max-height:510px) and (orientation:landscape) {
+  .skyMixer {font-size:min(3.2vw,5.25dvh);padding:.5em .8em;width:23em}
+  .skyMixer[open] {gap:.35em}
+  .mixPlayer {display:flex;align-items:center;gap:.5em}
+  .mixTrack {flex:1;gap:.42em}
+  .mixTape {width:2.6em}
+  .mixTransport {width:9.6em}
+}

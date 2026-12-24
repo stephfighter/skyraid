@@ -556,7 +556,7 @@
       e.hp = 0;
       this.burst(e.x, e.y, max(9, e.w));
       this.tallyKill(e.type, this.boss ? 0 : e.cr * 10);
-      if (!this.nova) this.sound('explosion');
+      if (!this.nova) this.sound('explosion',e.x);
       // Reinforcements during the boss fight must not allow unlimited farming.
       if (this.boss) return;
       this.credits += e.cr;
@@ -574,7 +574,7 @@
           if (item.kind === 'boost') this.boost = 9;
           if (item.kind === 'star') this.credits += 100;
           this.score += 250;
-          this.sound('pickup');
+          this.sound('pickup',this.x,item.kind);
           this.event('pickup', { kind: item.kind });
           for (let i = 0; i < 10; i++) {
             const a = i * TAU / 10;

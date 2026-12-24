@@ -79,6 +79,21 @@ const resumed=replay(imported);
 assert.equal(resumed.x,session.game.x);
 assert.equal(resumed.y,session.game.y);
 
+// Recorded with the 1.1.0 build. Keep the original result as an independent
+// reference for the 1.2 engine, including a special, bomb and analog movement.
+const [previous]=F.parse(JSON.stringify({schema:'skyraid.flights/1',flights:[{
+  id:'qa-pad-110',version:'1.1.0',date:'2026-01-01T00:00:00.000Z',
+  pilot:'qa',mode:'campaign',result:'quit',scenario:'manual',devices:['pad'],
+  events:[[1,'special','0',7],[1,'bomb','',7],[62,'kill','1',7],[64,'kill','0',7],[72,'pause','',7]],
+  stage:1,plane:0,difficulty:1,weapon:0,gun:0,armor:0,missile:1,bomb:0,
+  ticks:72,hp:7,maxHp:7,kills:2,score:250,earned:25,credits:0,hits:0,shots:9,
+  specials:1,bombs:1,pickups:0,maxCombo:2,pauses:1,bossTick:0,phaseTick:0,bossHp:0,bossMaxHp:0,
+  inputs:[[1,52,-99,7],[71,52,-99,5]]
+}]}));
+assert.equal(replay(previous).maxCombo,previous.maxCombo);
+assert.equal(previous.version,'1.1.0');
+assert.equal(flight.version,'1.2.0');
+
 // CSV is a summary. JSON retains the exact input stream and timeline.
 const [header,data]=F.csv(restored).slice(1).split('\r\n').map(line=>line.split(';'));
 assert.equal(header.length,data.length);

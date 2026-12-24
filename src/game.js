@@ -33,13 +33,14 @@
     ['Napalm','Une zone en feu persiste pendant deux secondes.',4]
   ];
   const levels=['Facile','Normal','Expert'];
-  const storageKey = 'skyraid.campaign.v1.1';
+  const storageKey = 'skyraid.campaign.v1.2';
   const save = {plane:0,credits:1000,cleared:0,record:0,muted:false,gun:0,armor:0,missile:0,bomb:0,
     difficulty:1,weapon:0};
   let storage;
   try {
     storage=window.localStorage;
-    const data = JSON.parse(storage.getItem(storageKey)??storage.getItem('skyraid.campaign.v1'));
+    const data = JSON.parse(storage.getItem(storageKey)??storage.getItem('skyraid.campaign.v1.1')
+      ??storage.getItem('skyraid.campaign.v1'));
     if (data) {
       for (const k in save) {
         const max = {plane:2,cleared:8,credits:99999999,record:99999999,difficulty:2,weapon:4}[k] ?? 3;
@@ -63,7 +64,20 @@
   let frames = 0, last = 0, noteTimer, drag, pulse = false;
   const keys = new Set();
   const audio = window.SkyAudio;
-  const fx = name=>{ if (!save.muted) audio?.effect(name); };
+  const fx = (name,x,kind)=>audio.effect(name,{
+    plane:battle?.plane, x:x??battle?.x, hp:battle?.hp, boost:battle?.boost>0, kind
+  });
+  audio.mute(save.muted);
+  function setMute(value) {
+    save.muted=value;
+    audio.mute(value);
+    persist();
+    renderTools();
+  }
+  function mixer() {
+    unlock();
+    SkyMixer.open({audio,muted:save.muted,onMute:setMute,onClose:()=>keys.clear()});
+  }
   function toast(message) {
     clearTimeout(noteTimer);
     $('#message').textContent=message;
@@ -79,6 +93,7 @@
     const fs = document.fullscreenElement;
     tools.innerHTML = mode==='flight' ? square('pause','pause','Pause') :
       (['missions','hangar','shop','arsenal','report'].includes(mode) ? `<span class="wallet">${icon('coin')}${cr(save.credits)}</span>`:'')+
+      (mode==='pause'?'':square('mixer','mixer','Réglages audio · M'))+
       square('volume',save.muted?'mute':'sound',save.muted?'Activer le son':'Couper le son') +
       (document.fullscreenEnabled?square('fullscreen',fs?'small':'full',fs?'Quitter le plein écran':'Plein écran'):'');
   }
@@ -86,6 +101,7 @@
     if (mode!==next) $('#message').textContent='';
     mode = game.dataset.mode = next;
     stage.hidden = !['flight','pause','report'].includes(next);
+    if (stage.hidden) audio.music('hangar');
     ui.innerHTML=html;
     renderTools();
     $('#landscape').hidden=!stage.hidden;
@@ -260,8 +276,8 @@
       <div id="distance"><div></div></div>
       <span id="target"></span>
     </div><span id="boost" class="cyan"></span>`;
+    audio.music(battle.stage);
     resume();
-    audio?.music(battle.stage);
     renderFlight();
     checkpoint();
   }
@@ -293,11 +309,11 @@
       <p>${replay?'Relecture · ×'+replaySpeed:classic()?'Version classique · Tir et bombe':help}</p>
       ${button('resume','Reprendre','play')}
       ${button('restart','Recommencer')}
+      ${button('mixer','Réglages audio','mixer')}
       ${button('quit',replay?'Quitter la relecture':'Quitter la mission')}
     </section></div>`);
   }
   function stopReplay(check=false) {
-    audio?.music(null);
     const matches=battle.score===profile.score && battle.kills===profile.kills && battle.hp===profile.hp
       && Math.round(battle.t*60)===profile.ticks;
     desk.details(profile);
@@ -315,8 +331,7 @@
       persist();
     }
     checkpoint(battle.result,gain);
-    audio?.music(null);
-    fx(win?'win':'loss');
+    audio.music(win?'win':'loss');
     const final=!test&&win&&mission===7;
     show('report',`<div class="curtain"><section class="popup">
       <p class="gold">${num(battle.stage+1)} · ${missions[battle.stage][0]} · v${profile.version}</p>
@@ -367,12 +382,11 @@
     const [cmd,arg]=action.split(':'), i=+arg;
     if (mode==='report' && profile.mode!=='test' && battle.result==='win' && ['missions','back','shop','log'].includes(cmd)) mission=Math.min(7,mission+1);
     if (cmd==='volume') {
-      save.muted=!save.muted;
-      audio?.mute(save.muted);
-      persist();
-      renderTools(); fx('ok');
+      setMute(!save.muted);
+      fx('ok');
       return;
     }
+    if (cmd==='mixer') {mixer();return;}
     if (!['bomb','special'].includes(cmd)) fx('ok');
     if(desk.handle(cmd,i,mode,selection)) return;
     switch (cmd) {
@@ -412,7 +426,7 @@
       case 'buy': {
         const [id,name,,costs]=gear[i], price=costs[save[id]];
         if (!price) break;
-        if (price>save.credits) {fx('loss');toast(`Il manque ${cr(price-save.credits)}`);break;}
+        if (price>save.credits) {fx('refused');toast(`Il manque ${cr(price-save.credits)}`);break;}
         save.credits-=price;save[id]++;persist();
         fx('pickup');shop(selection);
         toast(`${name} · Niveau ${save[id]}`);
@@ -429,7 +443,7 @@
       case 'resume':resume();break;
       case 'quit':
         if(replay) {stopReplay();break;}
-        checkpoint('quit');audio?.music(null);
+        checkpoint('quit');
         profile.mode==='test'?desk.lab():map();
         break;
       case 'speed':
@@ -468,8 +482,10 @@
       if(action==='connect') {toast('Manette connectée');continue;}
       if(action==='disconnect') {pause();toast('Manette déconnectée');continue;}
       unlock();
+      if(SkyMixer.active()) {SkyMixer.command(action);continue;}
       if(action==='pause') {
         if(mode==='flight'||mode==='pause') navigate('back');
+        else mixer();
       } else if(action==='back') {
         if(mode!=='home') navigate('back');
       } else if(action==='confirm') choices()[selection]?.click();
@@ -509,9 +525,13 @@
     audio?.unlock(save.muted);
   }
   window.addEventListener('keydown',e=>{
-    if (e.altKey||e.ctrlKey||e.metaKey) return;
+    if (SkyMixer.active()||e.target.closest?.('.skyMixer')||e.altKey||e.ctrlKey||e.metaKey) return;
     const k=e.code;
     if (!e.repeat) unlock();
+    if (k==='KeyM'&&mode!=='flight') {
+      if (!e.repeat) mixer();
+      return;
+    }
     if (k==='Escape' || k==='KeyP'&&(mode==='pause'||mode==='flight')) {
       if (!e.repeat && mode!=='home') navigate('back');
       return;

@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
         window.advance=()=>{now+=100; fn(now)};
       };
     });
-    const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('skyraid.campaign.v1.1')));
+    const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('skyraid.campaign.v1.2')));
     const click=action=>page.locator('[data-action="'+action+'"]').first().click();
     const mode=()=>page.locator('#game').getAttribute('data-mode');
     const key=k=>page.keyboard.press(k);

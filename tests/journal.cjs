@@ -45,7 +45,7 @@ const legacy={plane:2,credits:2810,cleared:0,record:9100,muted:true,
     const click=name=>btn(name).click();
     const escape=()=>page.keyboard.press('Escape');
     const expectMode=async mode=>assert.equal(await page.locator('#game').getAttribute('data-mode'),mode);
-    const campaign=()=>page.evaluate(()=>['skyraid.campaign.v1','skyraid.campaign.v1.1']
+    const campaign=()=>page.evaluate(()=>['skyraid.campaign.v1','skyraid.campaign.v1.2']
       .map(key=>JSON.parse(localStorage.getItem(key))));
     const flights=()=>page.evaluate(()=>Object.keys(localStorage)
       .filter(k=>k.startsWith('skyraid.flight.')).sort().map(k=>JSON.parse(localStorage.getItem(k))));
@@ -96,7 +96,7 @@ const legacy={plane:2,credits:2810,cleared:0,record:9100,muted:true,
     await click('setVersion');
     await click('setWeapon');
     await click('trial');
-    assert.match(await page.locator('.flightLabel').textContent(),/1\.1\.0/);
+    assert.match(await page.locator('.flightLabel').textContent(),/1\.2\.0/);
     await page.keyboard.down('Space');
     await page.keyboard.down('c');
     await page.evaluate(()=>{
@@ -116,7 +116,7 @@ const legacy={plane:2,credits:2810,cleared:0,record:9100,muted:true,
     await page.keyboard.up('c');
     await page.keyboard.up('Space');
     await expectMode('report');
-    const modern=(await flights()).find(r=>r.version==='1.1.0');
+    const modern=(await flights()).find(r=>r.version==='1.2.0');
     assert.equal(modern.result,'win');
     assert.equal(modern.mode,'test');
     assert.ok(modern.specials>0 && modern.shots>0 && modern.earned>0);

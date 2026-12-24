@@ -2,7 +2,7 @@
 // The recorder never sees a browser event, a key name or an absolute pointer position.
 window.Flights = (() => {
   'use strict';
-  const version='1.1.0', classic='1.0.0', schema='skyraid.flights/1';
+  const version='1.2.0', classic='1.0.0', schema='skyraid.flights/1';
   const prefix='skyraid.flight.', optOut='skyraid.logging.off';
   const maxTicks=60*60*20, maxRows=100;
   const levels=['stage','plane','difficulty','weapon','gun','armor','missile','bomb'];
@@ -13,7 +13,8 @@ window.Flights = (() => {
   const devices=['keyboard','pointer','touch','pad','auto'];
   const pick=(o,keys)=>Object.fromEntries(keys.map(k=>[k,o[k]??0]));
   const id=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
-  const supported=v=>v===version||v===classic;
+  // The audio update preserves the 1.1 simulation and input format.
+  const supported=v=>v===version||v==='1.1.0'||v===classic;
   const norm=(x,y)=>{
     const d=Math.max(1,Math.hypot(x,y));
     return [Math.round(127*x/d),Math.round(127*y/d)];
@@ -40,13 +41,13 @@ window.Flights = (() => {
       const label=detail.source??detail.kind??detail.type??detail.weapon??'';
       if(row.events.length<1024) row.events.push([row.ticks,name,String(label),game.hp]);
     }
-    function audio(name) {
+    function audio(name,x,kind) {
       // The unmodified 1.0 simulation only exposed audio cues.
       if(old) {
         if(name==='warning') event('boss');
         if(['shot','hit','bomb','phase','pickup'].includes(name)) event(name);
       }
-      sound(name);
+      sound(name,x,kind);
     }
     const Engine=old?window.ClassicCombat:window.Combat;
     const game=new Engine({...config,event,sound:audio});
